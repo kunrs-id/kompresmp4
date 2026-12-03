@@ -1,0 +1,1073 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Kompres Video Lokal</title>
+<style>
+:root{
+  --ink:#0e1117;
+  --panel:#151a23;
+  --panel-hi:#1c2230;
+  --line:#2a3242;
+  --line-soft:#222939;
+  --text:#e8ebf1;
+  --muted:#96a2b6;
+  --accent:#52d6c0;
+  --accent-ink:#06211c;
+  --rec:#ff5d4d;
+  --warn:#f2b45a;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{background:var(--ink)}
+body{
+  margin:0;background:var(--ink);color:var(--text);
+  font:16px/1.55 "Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:920px;margin:0 auto;padding:44px 20px 96px}
+h1{font-size:clamp(1.9rem,4.6vw,2.9rem);line-height:1.08;letter-spacing:-.025em;margin:0 0 14px;font-weight:760}
+h2{font-size:1.15rem;margin:0 0 14px;font-weight:700;letter-spacing:-.005em}
+.lead{color:var(--muted);max-width:62ch;margin:0 0 34px;font-size:1.05rem}
+section{margin-bottom:28px}
+button,select,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+
+.banner{border:1px solid #6b2d28;background:#2a1513;color:#ffbfb7;padding:14px 18px;border-radius:10px;margin-bottom:22px}
+.banner strong{display:block;color:#ffd6d1}
+.banner p{margin:8px 0 0;font-size:.94rem;max-width:70ch}
+.banner p.tech{opacity:.8;font-size:.84rem}
+
+/* pilih berkas */
+.drop{
+  display:grid;gap:6px;justify-items:start;padding:36px 28px;position:relative;cursor:pointer;
+  border:1.5px dashed #3a4459;border-radius:14px;background:var(--panel);
+  transition:border-color .15s,background .15s;
+}
+.drop:hover,.drop.over{border-color:var(--accent);background:var(--panel-hi)}
+.drop input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;margin:0}
+.drop:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
+.drop-title{font-size:1.2rem;font-weight:650;overflow-wrap:anywhere}
+.drop-sub{color:var(--muted);overflow-wrap:anywhere}
+
+.facts{margin-top:14px;padding:16px 20px;border:1px solid var(--line-soft);border-radius:12px;background:var(--panel)}
+.fname{font-weight:650;margin-bottom:10px;overflow-wrap:anywhere}
+.facts dl{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:0}
+.facts dt{color:var(--muted);font-size:.84rem}
+.facts dd{margin:2px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+
+/* pilihan mode */
+fieldset{border:0;margin:0;padding:0;min-width:0}
+.modes{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--panel)}
+.mode{display:grid;gap:10px;padding:18px 22px;position:relative;cursor:pointer;border-top:1px solid var(--line-soft)}
+.mode:first-child{border-top:0}
+.mode input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer}
+.mode:has(input:focus-visible){outline:2px solid var(--accent);outline-offset:-3px}
+.mode.on{background:var(--panel-hi);box-shadow:inset 3px 0 0 var(--accent)}
+.m-head{display:flex;justify-content:space-between;align-items:baseline;gap:16px}
+.m-name{font-weight:680;font-size:1.06rem;display:flex;align-items:center;gap:12px}
+.m-name::before{
+  content:"";width:16px;height:16px;border-radius:50%;border:2px solid #4a566d;flex:none;
+  transition:border-color .15s,background .15s,box-shadow .15s;
+}
+.mode.on .m-name::before{border-color:var(--accent);background:var(--accent);box-shadow:inset 0 0 0 3px var(--panel-hi)}
+.m-size{font-weight:720;font-variant-numeric:tabular-nums;white-space:nowrap}
+.m-desc{color:var(--muted);font-size:.94rem;max-width:66ch}
+.m-spec{color:var(--muted);font-size:.86rem;font-variant-numeric:tabular-nums}
+
+/* batang ukuran: setiap garis penanda mewakili 10% dari ukuran asli */
+.bar{display:block;position:relative;height:12px;border-radius:6px;background:#1b2130;overflow:hidden}
+.bar::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(to right,transparent 0,transparent calc(10% - 2px),rgba(14,17,23,.9) calc(10% - 2px),rgba(14,17,23,.9) 10%);
+}
+.fill{display:block;height:100%;width:0;background:var(--accent);transition:width .35s ease}
+.fill.muted{background:#56627a}
+
+/* rencana */
+.plan{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:24px 22px}
+.plan-grid{display:grid;grid-template-columns:1fr 1fr;gap:26px}
+.k{color:var(--muted);font-size:.88rem}
+.big{font-size:clamp(1.7rem,4.2vw,2.35rem);font-weight:760;letter-spacing:-.02em;line-height:1.15;font-variant-numeric:tabular-nums;margin-top:2px}
+.sub{color:var(--muted);font-size:.88rem;margin-top:6px;max-width:44ch}
+.spec{margin:20px 0 0;padding-top:16px;border-top:1px solid var(--line-soft);color:var(--text);font-variant-numeric:tabular-nums}
+.plan-actions{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-top:20px}
+.sel{display:grid;gap:6px;color:var(--muted);font-size:.88rem;min-width:min(100%,300px)}
+select{
+  appearance:none;-webkit-appearance:none;background:#10141c url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2396a2b6' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center;
+  border:1px solid var(--line);border-radius:10px;padding:11px 38px 11px 14px;color:var(--text);cursor:pointer;
+}
+select:disabled{opacity:.55;cursor:not-allowed}
+.hint{color:var(--muted);font-size:.88rem;margin:16px 0 0;max-width:70ch}
+
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 22px;
+  border-radius:10px;border:1px solid var(--line);background:var(--panel-hi);color:var(--text);
+  font-weight:650;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,filter .15s;
+}
+.btn:hover{border-color:#42506a;background:#232b3c}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.08);background:var(--accent)}
+.btn:disabled{opacity:.45;cursor:not-allowed;filter:none}
+
+/* proses */
+.run-top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+.run-top h2{margin:0;display:flex;align-items:center;gap:12px}
+.rec-dot{width:11px;height:11px;border-radius:50%;background:var(--rec);animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.chip{display:inline-flex;align-items:center;gap:9px;padding:6px 13px;border-radius:99px;border:1px solid var(--line);background:var(--panel);font-size:.86rem;color:var(--muted);max-width:100%}
+.chip i{width:8px;height:8px;border-radius:50%;background:#56627a;flex:none}
+.chip[data-state="ok"] i{background:var(--accent)}
+.chip[data-state="ok"]{color:var(--text)}
+.chip[data-state="fallback"] i,.chip[data-state="lost"] i{background:var(--warn)}
+.chip[data-state="fail"] i{background:var(--rec)}
+.run-body{display:grid;grid-template-columns:minmax(220px,360px) 1fr;gap:26px;align-items:start}
+#live{width:100%;height:auto;display:block;background:#000;border-radius:10px;border:1px solid var(--line)}
+.progress{height:10px;border-radius:5px;background:#1b2130;overflow:hidden}
+.progress-fill{height:100%;width:0;background:var(--accent);transition:width .4s linear}
+.pct{font-size:2.4rem;font-weight:760;letter-spacing:-.02em;margin:12px 0 4px;font-variant-numeric:tabular-nums}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:14px 20px;margin:14px 0 0}
+.stats dt{color:var(--muted);font-size:.84rem}
+.stats dd{margin:1px 0 0;font-weight:650;font-variant-numeric:tabular-nums}
+.note{margin:18px 0 0;padding:10px 14px;border-left:3px solid var(--warn);background:rgba(242,180,90,.08);border-radius:0 8px 8px 0}
+.run .btn{margin-top:20px}
+
+/* selesai */
+.compare{display:grid;gap:12px;margin:0 0 18px;max-width:640px}
+.crow{display:grid;grid-template-columns:56px 1fr 96px;align-items:center;gap:14px}
+.crow span{color:var(--muted)}
+.crow b{text-align:right;font-variant-numeric:tabular-nums}
+#dSummary{margin:0 0 6px;max-width:66ch}
+.fix{margin:14px 0 0;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--panel);max-width:66ch}
+.fix .btn{margin-top:10px;min-height:40px}
+.actions{display:flex;flex-wrap:wrap;gap:12px;margin:22px 0}
+#resultVideo{width:100%;max-width:640px;border-radius:10px;border:1px solid var(--line);background:#000;display:block}
+
+.foot{color:var(--muted);font-size:.86rem;margin-top:40px;max-width:70ch;border-top:1px solid var(--line-soft);padding-top:18px}
+
+/* elemen bantu yang tidak terlihat tetapi tetap dirender browser */
+.probe{position:fixed;right:0;bottom:0;width:24px;height:24px;opacity:.02;pointer-events:none;z-index:-1}
+
+@media (max-width:720px){
+  .facts dl{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .plan-grid{grid-template-columns:1fr}
+  .run-body{grid-template-columns:1fr}
+  .m-head{flex-direction:column;gap:2px}
+  .crow{grid-template-columns:48px 1fr 84px}
+}
+@media (prefers-reduced-motion:reduce){
+  .rec-dot{animation:none}
+  .fill,.progress-fill{transition:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Kompres video tanpa internet</h1>
+    <p class="lead">Video diproses langsung di browser ini dan tidak diunggah ke mana pun. Pilih video, pilih hasil kompresi, lalu biarkan tab ini terbuka sampai selesai.</p>
+  </header>
+
+  <div id="banner" class="banner" role="alert" hidden></div>
+
+  <section id="stepFile">
+    <label id="drop" class="drop" for="file">
+      <input id="file" type="file" accept="video/*,.mkv,.mov,.mp4,.m4v,.webm,.avi">
+      <span class="drop-title" id="dropTitle">Pilih video atau tarik ke sini</span>
+      <span class="drop-sub" id="dropSub">Paling aman memakai MP4 (H.264) atau WebM. Video HEVC/H.265 dan AVI sering tidak bisa dibaca browser.</span>
+    </label>
+    <div id="facts" class="facts" hidden>
+      <div class="fname" id="fName"></div>
+      <dl>
+        <div><dt>Ukuran asli</dt><dd id="fSize">-</dd></div>
+        <div><dt>Durasi</dt><dd id="fDur">-</dd></div>
+        <div><dt>Resolusi</dt><dd id="fRes">-</dd></div>
+        <div><dt>Frame rate</dt><dd id="fFps">-</dd></div>
+        <div><dt>Bitrate asli</dt><dd id="fBps">-</dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section id="stepMode">
+    <h2 id="modesTitle">Pilih hasil kompresi</h2>
+    <fieldset id="modes" class="modes" aria-labelledby="modesTitle">
+      <label class="mode" data-mode="tenth">
+        <input type="radio" name="mode" value="tenth">
+        <span class="m-head"><span class="m-name">Ukuran 10%</span><span class="m-size" data-size>-</span></span>
+        <span class="m-desc">Ukuran akhir dipatok sekitar 10% dari ukuran asli. Jika bitrate terlalu kecil, resolusi diturunkan otomatis agar gambar tetap jelas.</span>
+        <span class="bar"><span class="fill" data-fill></span></span>
+        <span class="m-spec" data-spec>Pilih video dulu</span>
+      </label>
+      <label class="mode on" data-mode="recommended">
+        <input type="radio" name="mode" value="recommended" checked>
+        <span class="m-head"><span class="m-name">Rekomendasi</span><span class="m-size" data-size>-</span></span>
+        <span class="m-desc">Seimbang antara kualitas dan ukuran. Maksimal 1080p dan 30 fps, dan selalu lebih kecil dari video asli.</span>
+        <span class="bar"><span class="fill" data-fill></span></span>
+        <span class="m-spec" data-spec>Pilih video dulu</span>
+      </label>
+      <label class="mode" data-mode="extreme">
+        <input type="radio" name="mode" value="extreme">
+        <span class="m-head"><span class="m-name">Ekstrem</span><span class="m-size" data-size>-</span></span>
+        <span class="m-desc">Ukuran sekecil mungkin. Maksimal 360p dan 30 fps, dengan penurunan kualitas yang terlihat jelas. Cocok untuk dikirim lewat chat.</span>
+        <span class="bar"><span class="fill" data-fill></span></span>
+        <span class="m-spec" data-spec>Pilih video dulu</span>
+      </label>
+    </fieldset>
+  </section>
+
+  <section id="plan" class="plan" aria-live="polite">
+    <div class="plan-grid">
+      <div>
+        <div class="k">Perkiraan ukuran akhir</div>
+        <div class="big" id="pSize">-</div>
+        <div class="sub" id="pSizeSub">Pilih video untuk melihat perkiraan.</div>
+      </div>
+      <div>
+        <div class="k">Estimasi waktu pengerjaan</div>
+        <div class="big" id="pTime">-</div>
+        <div class="sub" id="pTimeSub">Waktunya mengikuti durasi video.</div>
+      </div>
+    </div>
+    <p class="spec" id="pSpec" hidden></p>
+    <div class="plan-actions">
+      <label class="sel"><span>Format keluaran</span><select id="format" disabled></select></label>
+      <button id="start" class="btn primary" type="button" disabled>Mulai kompres</button>
+    </div>
+    <p class="hint">Selama proses berjalan, layar dijaga tetap menyala supaya perekaman tidak terhenti. Jangan tutup laptop dan biarkan tab ini terlihat.</p>
+  </section>
+
+  <section id="run" class="run" hidden>
+    <div class="run-top">
+      <h2><span class="rec-dot" aria-hidden="true"></span>Sedang memproses</h2>
+      <span class="chip" id="wakeChip" data-state="off"><i></i><span id="wakeText">Penjagaan layar tidak aktif</span></span>
+    </div>
+    <div class="run-body">
+      <canvas id="live" width="640" height="360" aria-label="Pratinjau langsung hasil kompresi"></canvas>
+      <div>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" id="pbarWrap"><div class="progress-fill" id="pbar"></div></div>
+        <div class="pct" id="pPct">0%</div>
+        <dl class="stats">
+          <div><dt>Sudah berjalan</dt><dd id="rElapsed">0:00</dd></div>
+          <div><dt>Sisa waktu</dt><dd id="rRemain">-</dd></div>
+          <div><dt>Ukuran sementara</dt><dd id="rSize">0 B</dd></div>
+          <div><dt>Proyeksi ukuran akhir</dt><dd id="rProj">-</dd></div>
+        </dl>
+      </div>
+    </div>
+    <p class="note" id="runNote" hidden></p>
+    <p class="hint">Jika tab disembunyikan atau jendela tertutup jendela lain, proses dijeda otomatis dan dilanjutkan saat tab terlihat lagi.</p>
+    <button id="cancel" class="btn" type="button">Batalkan</button>
+  </section>
+
+  <section id="done" hidden>
+    <h2>Kompresi selesai</h2>
+    <div class="compare">
+      <div class="crow"><span>Asli</span><span class="bar"><span class="fill muted" style="width:100%"></span></span><b id="dOrig">-</b></div>
+      <div class="crow"><span>Hasil</span><span class="bar"><span class="fill" id="dFill"></span></span><b id="dRes">-</b></div>
+    </div>
+    <p id="dSummary"></p>
+    <div class="fix" id="dFix" hidden>
+      <span id="dFixText"></span><br>
+      <button id="retry" class="btn" type="button">Ulangi dengan koreksi bitrate</button>
+    </div>
+    <div class="actions">
+      <a id="dl" class="btn primary" download>Unduh hasil</a>
+      <button id="other" class="btn" type="button">Coba mode lain</button>
+      <button id="again" class="btn" type="button">Pilih video lain</button>
+    </div>
+    <video id="resultVideo" controls playsinline></video>
+  </section>
+
+  <p class="foot">Pemrosesan memakai pemutaran dan perekaman bawaan browser, jadi waktunya mengikuti durasi video dan semuanya berjalan tanpa koneksi internet. Chrome atau Edge versi terbaru memberi hasil paling stabil. File WebM dari browser kadang tidak bisa digeser maju mundur di sebagian pemutar, pilih format MP4 jika itu masalah.</p>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+const $ = id => document.getElementById(id);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const nf0 = new Intl.NumberFormat('id-ID', {maximumFractionDigits: 0});
+const nf1 = new Intl.NumberFormat('id-ID', {maximumFractionDigits: 1});
+
+//<PLAN>
+/* ---------- pemformat dan rumus rencana kompresi (tanpa DOM) ---------- */
+const OVERHEAD = 1.012;   // tambahan ukuran wadah file
+const LADDER = [2160, 1440, 1080, 720, 540, 480, 360, 288, 240, 180];
+
+const even = n => Math.max(2, Math.round(n / 2) * 2);
+
+function fmtBytes(b){
+  if (!isFinite(b) || b < 0) return '-';
+  const u = ['B', 'KB', 'MB', 'GB', 'TB'];
+  let i = 0, v = b;
+  while (v >= 1024 && i < u.length - 1){ v /= 1024; i++; }
+  return nf1.format(v) + ' ' + u[i];
+}
+function fmtBps(b){
+  return b >= 1e6 ? nf1.format(b / 1e6) + ' Mbps' : nf0.format(b / 1e3) + ' kbps';
+}
+function clock(sec){
+  sec = Math.max(0, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  return (h ? h + ':' + String(m).padStart(2, '0') : String(m)) + ':' + String(s).padStart(2, '0');
+}
+function human(sec){
+  sec = Math.max(1, Math.round(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  if (h) return h + ' jam ' + m + ' menit';
+  if (m) return s ? m + ' menit ' + s + ' detik' : m + ' menit';
+  return s + ' detik';
+}
+function snapFps(x){
+  if (!(x > 0)) return 30;
+  if (x > 66) return 60;
+  let best = 30, d = 1e9;
+  for (const f of [15, 24, 25, 30, 48, 50, 60]){
+    const dd = Math.abs(f - x);
+    if (dd < d){ d = dd; best = f; }
+  }
+  return best;
+}
+function pickAudio(totalBps, cap){
+  const a = totalBps >= 1.5e6 ? 96e3 : totalBps >= 400e3 ? 64e3 : totalBps >= 150e3 ? 40e3 : 24e3;
+  return Math.min(a, cap);
+}
+// Batas resolusi dihitung dari sisi terpendek, jadi video vertikal (portrait) diperlakukan sama dengan video lanskap.
+const shortSide = meta => Math.min(meta.width, meta.height);
+function rungs(startS){ return [startS, ...LADDER.filter(s => s < startS)]; }
+function dimsFor(meta, s){
+  const sc = s / shortSide(meta);
+  return {w: even(meta.width * sc), h: even(meta.height * sc)};
+}
+function outFpsFor(srcFps, maxFps){
+  const k = Math.max(1, Math.ceil(srcFps / maxFps - 0.01));
+  return {k, fps: srcFps / k};
+}
+function choose(meta, o){
+  const {k, fps} = outFpsFor(meta.fps, o.maxFps);
+  let last = null;
+  for (const s of rungs(Math.min(shortSide(meta), o.maxH))){
+    const d = dimsFor(meta, s);
+    const px = d.w * d.h * fps;
+    const vb = Math.min(o.bppTarget * px, o.capVideoBps);
+    last = {w: d.w, h: d.h, fps, k, videoBps: Math.max(vb, 30e3), audioBps: o.audioBps};
+    if (vb / px >= o.minBpp) return last;
+  }
+  return last;
+}
+function makePlan(mode, meta, fmt){
+  const dur = meta.duration;
+  const origBps = meta.size * 8 / dur;
+  const hasA = meta.hasAudio !== false;
+  const aud = (total, cap) => hasA ? pickAudio(total, cap) : 0;
+  const tenth = () => {
+    const total = 0.10 * origBps / OVERHEAD;
+    const a = aud(total, 96e3);
+    return choose(meta, {
+      maxH: shortSide(meta), maxFps: 30, bppTarget: Infinity, minBpp: 0.05 * fmt.eff,
+      capVideoBps: Math.max(total - a, 30e3), audioBps: a
+    });
+  };
+  let p;
+  if (mode === 'tenth'){
+    p = tenth();
+  } else if (mode === 'recommended'){
+    const total = 0.55 * origBps / OVERHEAD;
+    const a = aud(total, 96e3);
+    p = choose(meta, {
+      maxH: 1080, maxFps: 30, bppTarget: 0.075 * fmt.eff, minBpp: 0.045 * fmt.eff,
+      capVideoBps: Math.max(total - a, 40e3), audioBps: a
+    });
+  } else {
+    const t = tenth();
+    const capV = Math.max(0.6 * t.videoBps, 30e3);
+    const a = aud(capV, 32e3);
+    p = choose(meta, {
+      maxH: 360, maxFps: 30, bppTarget: 0.04 * fmt.eff, minBpp: 0.03 * fmt.eff,
+      capVideoBps: capV, audioBps: a
+    });
+  }
+  p.mode = mode;
+  p.estBytes = (p.videoBps + p.audioBps) * dur / 8 * OVERHEAD;
+  p.estSeconds = dur + 3;
+  return p;
+}
+//</PLAN>
+
+/* ---------- format keluaran yang didukung browser ---------- */
+const FORMAT_DEFS = [
+  {id: 'vp9', label: 'WebM VP9 (ukuran paling kecil)', ext: 'webm', eff: 1.0,
+   cands: ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp09,opus']},
+  {id: 'vp8', label: 'WebM VP8 (lebih ringan untuk laptop lama)', ext: 'webm', eff: 1.3,
+   cands: ['video/webm;codecs=vp8,opus']},
+  {id: 'h264', label: 'MP4 H.264 (paling kompatibel)', ext: 'mp4', eff: 1.35,
+   cands: ['video/mp4;codecs=avc1.640028,mp4a.40.2', 'video/mp4;codecs=avc1.4d0028,mp4a.40.2',
+           'video/mp4;codecs=avc1,mp4a.40.2', 'video/mp4;codecs=avc1', 'video/mp4']}
+];
+function detectFormats(){
+  if (typeof MediaRecorder === 'undefined') return [];
+  const out = [];
+  for (const f of FORMAT_DEFS){
+    const m = f.cands.find(c => { try { return MediaRecorder.isTypeSupported(c); } catch (e) { return false; } });
+    if (m) out.push({...f, mime: m});
+  }
+  if (!out.length){
+    // cadangan: biarkan browser memilih sendiri format rekamannya
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 16;
+      const r = new MediaRecorder(c.captureStream(1));
+      const t = (r.mimeType || 'video/webm').split(';')[0];
+      out.push({id: 'auto', label: 'Bawaan browser', ext: t.includes('mp4') ? 'mp4' : 'webm', eff: 1.3, mime: ''});
+    } catch (e) { /* tidak ada dukungan sama sekali */ }
+  }
+  return out;
+}
+
+/* ---------- state ---------- */
+const S = {
+  file: null, url: null, meta: null, mode: 'recommended',
+  plans: {}, formats: [], corr: {},
+  running: false, cancelled: false, abort: null,
+  resultUrl: null, lastRun: null,
+  canRecord: true, supportNote: ''
+};
+const MODE_TAG = {tenth: '10persen', recommended: 'rekomendasi', extreme: 'ekstrem'};
+
+/* ---------- bantu UI ---------- */
+const DROP_SUB = 'Paling aman memakai MP4 (H.264) atau WebM. Video HEVC/H.265 dan AVI sering tidak bisa dibaca browser.';
+function resetDrop(){
+  $('dropTitle').textContent = 'Pilih video atau tarik ke sini';
+  $('dropSub').textContent = DROP_SUB;
+}
+function showBanner(title, lines){
+  const b = $('banner');
+  b.replaceChildren();
+  const t = document.createElement('strong');
+  t.textContent = title;
+  b.appendChild(t);
+  (lines || []).forEach(l => {
+    if (!l) return;
+    const p = document.createElement('p');
+    if (/^Info teknis/.test(l)) p.className = 'tech';
+    p.textContent = l;
+    b.appendChild(p);
+  });
+  b.hidden = false;
+}
+
+/* ---------- penjelasan galat yang spesifik ---------- */
+let cspBlocked = null;
+document.addEventListener('securitypolicyviolation', e => {
+  cspBlocked = e.effectiveDirective || e.violatedDirective || 'csp';
+});
+function browserName(){
+  const u = navigator.userAgent;
+  let m;
+  if ((m = u.match(/Edg\/(\d+)/))) return 'Edge ' + m[1];
+  if ((m = u.match(/OPR\/(\d+)/))) return 'Opera ' + m[1];
+  if ((m = u.match(/Firefox\/(\d+)/))) return 'Firefox ' + m[1];
+  if ((m = u.match(/Chrome\/(\d+)/))) return 'Chrome ' + m[1];
+  if ((m = u.match(/Version\/(\d+).*Safari/))) return 'Safari ' + m[1];
+  return 'browser tidak dikenal';
+}
+function extOf(file){
+  const m = file && file.name ? file.name.match(/\.([^.]+)$/) : null;
+  return m ? m[1].toLowerCase() : '';
+}
+function explainLoadFailure(err, file){
+  err = err || new Error('');
+  const ext = extOf(file);
+  const isMedia = typeof err === 'object' && 'mediaError' in err;
+  const code = isMedia && err.mediaError ? err.mediaError.code : 0;
+  let inFrame = false;
+  try { inFrame = window.self !== window.top; } catch (e) { inFrame = true; }
+  const tech = 'Info teknis: ' + browserName() + ', berkas ' + (ext ? '.' + ext : 'tanpa ekstensi') +
+    (isMedia ? ', kode galat media ' + code : '') + (err.noVideo ? ', tidak ada jalur gambar' : '') +
+    (cspBlocked ? ', diblokir kebijakan keamanan halaman (' + cspBlocked + ')' : '') +
+    (inFrame ? ', dibuka di dalam bingkai' : '') + '.';
+
+  if (cspBlocked || (inFrame && isMedia)){
+    return {
+      title: 'Halaman ini dibuka di pratinjau yang memblokir pemutaran video.',
+      lines: ['Pratinjau di dalam aplikasi atau situs lain tidak mengizinkan halaman memuat video dari komputer, apa pun formatnya. Simpan file HTML ini, lalu buka dengan klik dua kali di Chrome atau Edge langsung dari folder tempat file tersimpan.', tech]
+    };
+  }
+  if (err.audioOnly){
+    return {title: 'Berkas ini hanya berisi suara, bukan video.', lines: ['Pilih berkas video seperti MP4 atau WebM.', tech]};
+  }
+  if (err.noVideo){
+    return {
+      title: 'Browser ini tidak bisa menampilkan gambar dari video tersebut.',
+      lines: [
+        'Suaranya terbaca tetapi gambarnya tidak. Ini biasanya terjadi pada video berkodek HEVC/H.265, yang dipakai kamera iPhone dan banyak ponsel baru.',
+        'Cara cepat: ubah dulu ke MP4 (H.264) memakai HandBrake atau VLC. Di iPhone, pilih Pengaturan, Kamera, Format, lalu Paling Kompatibel untuk rekaman berikutnya.',
+        tech
+      ]
+    };
+  }
+  if (isMedia && code === 3){
+    return {
+      title: 'Video tidak bisa didekode oleh browser.',
+      lines: ['Berkas mungkin rusak atau terpotong, atau memakai kodek yang tidak didukung. Jika berkas ini juga tidak bisa diputar langsung di browser, ubah dulu ke MP4 (H.264).', tech]
+    };
+  }
+  if (isMedia){
+    return {
+      title: 'Format video ini tidak didukung browser.',
+      lines: ['Halaman ini hanya bisa membaca video yang bisa diputar browser sendiri. Paling aman MP4 (H.264) atau WebM. Format seperti AVI, WMV, FLV, atau MPEG lama perlu diubah dulu ke MP4 (H.264) dengan HandBrake atau VLC.', tech]
+    };
+  }
+  return {title: err.message || 'Video tidak bisa dibaca.', lines: [tech]};
+}
+function showSupportWarning(){
+  showBanner('Browser ini belum mendukung perekaman video untuk proses kompresi.', [
+    'Video tetap bisa dibaca untuk melihat estimasi, tetapi tombol mulai tidak aktif. Buka file ini langsung di Chrome, Edge, atau Firefox versi terbaru.',
+    S.supportNote
+  ]);
+}
+function hideBanner(){ $('banner').hidden = true; }
+function setReady(on){
+  $('start').disabled = !on || !S.canRecord;
+  $('format').disabled = !on || S.formats.length < 2;
+}
+function setView(v){
+  const main = v === 'idle' || v === 'ready';
+  $('stepFile').hidden = !main;
+  $('stepMode').hidden = !main;
+  $('plan').hidden = !main;
+  $('run').hidden = v !== 'run';
+  $('done').hidden = v !== 'done';
+}
+function currentFormat(){
+  const id = $('format').value;
+  return S.formats.find(f => f.id === id) || S.formats[0] || null;
+}
+function once(el, ev){
+  return new Promise((res, rej) => {
+    const clean = () => { el.removeEventListener(ev, ok); el.removeEventListener('error', bad); };
+    const ok = () => { clean(); res(); };
+    const bad = () => { clean(); const e = new Error('Video tidak bisa dibuka.'); e.mediaError = el.error || null; rej(e); };
+    el.addEventListener(ev, ok);
+    el.addEventListener('error', bad);
+  });
+}
+function mountProbe(v){ v.className = 'probe'; document.body.appendChild(v); }
+function dropProbe(v){ try { v.pause(); v.removeAttribute('src'); v.load(); v.remove(); } catch (e) {} }
+
+/* ---------- menjaga layar tetap menyala ---------- */
+function setWake(s){
+  const text = {
+    ok: 'Layar dijaga tetap menyala',
+    fallback: 'Mode cadangan aktif. Jika layar tetap mati, atur waktu tidur layar di pengaturan daya.',
+    lost: 'Penjagaan layar terlepas dan dicoba lagi saat tab terlihat',
+    fail: 'Penjagaan layar gagal. Atur waktu tidur layar ke tidak pernah di pengaturan daya.',
+    off: 'Penjagaan layar tidak aktif'
+  }[s];
+  $('wakeChip').dataset.state = s;
+  $('wakeText').textContent = text;
+}
+const Wake = {
+  lock: null, on: false, fbVideo: null, fbTimer: null,
+  async enable(){ this.on = true; await this.acquire(); },
+  async acquire(){
+    if (!this.on || document.hidden) return;
+    if ('wakeLock' in navigator){
+      try {
+        if (this.lock && !this.lock.released){ setWake('ok'); return; }
+        const l = await navigator.wakeLock.request('screen');
+        this.lock = l;
+        l.addEventListener('release', () => {
+          if (this.lock === l) this.lock = null;
+          if (this.on) setWake('lost');
+        });
+        this.stopFallback();
+        setWake('ok');
+        return;
+      } catch (e) { /* lanjut ke cara cadangan */ }
+    }
+    this.startFallback();
+  },
+  startFallback(){
+    if (this.fbVideo) return;
+    try {
+      const c = document.createElement('canvas');
+      c.width = c.height = 32;
+      const g = c.getContext('2d');
+      let t = 0;
+      const paint = () => { t ^= 1; g.fillStyle = t ? '#000' : '#030303'; g.fillRect(0, 0, 32, 32); };
+      paint();
+      this.fbTimer = setInterval(paint, 400);
+      const vv = document.createElement('video');
+      vv.muted = true; vv.playsInline = true;
+      vv.srcObject = c.captureStream(5);
+      mountProbe(vv);
+      this.fbVideo = vv;
+      vv.play().catch(() => {});
+      setWake('fallback');
+    } catch (e) { setWake('fail'); }
+  },
+  stopFallback(){
+    if (this.fbTimer){ clearInterval(this.fbTimer); this.fbTimer = null; }
+    if (this.fbVideo){ dropProbe(this.fbVideo); this.fbVideo = null; }
+  },
+  async release(){
+    this.on = false;
+    this.stopFallback();
+    const l = this.lock; this.lock = null;
+    if (l){ try { await l.release(); } catch (e) {} }
+    setWake('off');
+  }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && Wake.on) Wake.acquire(); });
+
+/* ---------- membaca video ---------- */
+function detectFps(v){
+  return new Promise(resolve => {
+    if (!('requestVideoFrameCallback' in v)) return resolve({fps: 30, guess: true});
+    const times = [];
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      try { v.pause(); } catch (e) {}
+      if (times.length >= 6){
+        const d = [];
+        for (let i = 1; i < times.length; i++){ const dt = times[i] - times[i - 1]; if (dt > 0) d.push(dt); }
+        d.sort((a, b) => a - b);
+        const med = d[Math.floor(d.length / 2)];
+        if (med > 0) return resolve({fps: snapFps(1 / med), guess: false});
+      }
+      resolve({fps: 30, guess: true});
+    };
+    const cb = (now, md) => {
+      if (done) return;
+      times.push(md.mediaTime);
+      if (times.length >= 24) finish(); else v.requestVideoFrameCallback(cb);
+    };
+    v.requestVideoFrameCallback(cb);
+    v.play().catch(finish);
+    setTimeout(finish, 2500);
+  });
+}
+function detectAudio(v){
+  if (typeof v.mozHasAudio === 'boolean') return v.mozHasAudio;
+  if (v.audioTracks && typeof v.audioTracks.length === 'number') return v.audioTracks.length > 0;
+  if (typeof v.webkitAudioDecodedByteCount === 'number' && v.webkitAudioDecodedByteCount > 0) return true;
+  return null;
+}
+
+async function loadFile(file){
+  if (S.running) return;
+  hideBanner();
+  resetResult();
+  if (S.url){ URL.revokeObjectURL(S.url); S.url = null; }
+  S.file = file; S.meta = null;
+  setReady(false);
+  renderPlans();
+  $('facts').hidden = true;
+  $('dropTitle').textContent = 'Membaca video...';
+  $('dropSub').textContent = file.name;
+
+  const url = URL.createObjectURL(file);
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.src = url;
+  mountProbe(v);
+  try {
+    await once(v, 'loadedmetadata');
+    if (!isFinite(v.duration)){
+      v.currentTime = 1e7;
+      await Promise.race([once(v, 'durationchange'), sleep(3000)]);
+      v.currentTime = 0;
+    }
+    if (!v.videoWidth || !v.videoHeight){
+      const e = new Error('Berkas ini tidak berisi gambar video.');
+      e.noVideo = true;
+      e.audioOnly = /^audio\//.test(file.type);
+      throw e;
+    }
+    if (!(v.duration > 0.5) || !isFinite(v.duration)) throw new Error('Durasi video tidak terbaca atau terlalu singkat.');
+    if (v.readyState < 2) await once(v, 'loadeddata');
+    const f = await detectFps(v);
+    const meta = {
+      duration: v.duration, width: v.videoWidth, height: v.videoHeight,
+      fps: f.fps, fpsGuess: f.guess, size: file.size, hasAudio: detectAudio(v)
+    };
+    dropProbe(v);
+    S.url = url; S.meta = meta;
+  } catch (err) {
+    dropProbe(v);
+    URL.revokeObjectURL(url);
+    S.file = null; S.meta = null;
+    resetDrop();
+    const x = explainLoadFailure(err, file);
+    showBanner(x.title, x.lines);
+    renderPlans();
+    return;
+  }
+  const m = S.meta;
+  $('dropTitle').textContent = 'Ganti video';
+  $('dropSub').textContent = 'Pilih berkas lain atau tarik ke sini.';
+  $('fName').textContent = file.name;
+  $('fSize').textContent = fmtBytes(m.size);
+  $('fDur').textContent = clock(m.duration);
+  $('fRes').textContent = m.width + ' × ' + m.height;
+  $('fFps').textContent = nf0.format(m.fps) + ' fps' + (m.fpsGuess ? ' (perkiraan)' : '');
+  $('fBps').textContent = fmtBps(m.size * 8 / m.duration);
+  $('facts').hidden = false;
+  setReady(true);
+  renderPlans();
+  setView('ready');
+  if (!S.canRecord) showSupportWarning();
+}
+
+/* ---------- tampilan rencana ---------- */
+function renderPlans(){
+  const rows = document.querySelectorAll('.mode');
+  rows.forEach(r => r.classList.toggle('on', r.dataset.mode === S.mode));
+  const fmt = currentFormat();
+  if (!S.meta || !fmt){
+    rows.forEach(r => {
+      r.querySelector('[data-size]').textContent = '-';
+      r.querySelector('[data-fill]').style.width = '0';
+      r.querySelector('[data-spec]').textContent = 'Pilih video dulu';
+    });
+    $('pSize').textContent = '-';
+    $('pSizeSub').textContent = 'Pilih video untuk melihat perkiraan.';
+    $('pTime').textContent = '-';
+    $('pTimeSub').textContent = 'Waktunya mengikuti durasi video.';
+    $('pSpec').hidden = true;
+    return;
+  }
+  const m = S.meta;
+  S.plans = {};
+  rows.forEach(r => {
+    const p = makePlan(r.dataset.mode, m, fmt);
+    S.plans[r.dataset.mode] = p;
+    const pct = p.estBytes / m.size * 100;
+    r.querySelector('[data-size]').textContent = '≈ ' + fmtBytes(p.estBytes);
+    r.querySelector('[data-fill]').style.width = Math.min(100, pct) + '%';
+    r.querySelector('[data-spec]').textContent =
+      nf1.format(pct) + '% dari ukuran asli, ' + p.w + ' × ' + p.h + ', ' + nf0.format(p.fps) + ' fps';
+  });
+  const p = S.plans[S.mode];
+  const pct = p.estBytes / m.size * 100;
+  $('pSize').textContent = '≈ ' + fmtBytes(p.estBytes);
+  $('pSizeSub').textContent = nf1.format(pct) + '% dari ukuran asli (' + fmtBytes(m.size) +
+    '). Kisaran ' + fmtBytes(p.estBytes * 0.85) + ' sampai ' + fmtBytes(p.estBytes * 1.2) + '.';
+  $('pTime').textContent = human(p.estSeconds);
+  $('pTimeSub').textContent = 'Sama dengan durasi video karena video diputar dan direkam di browser. Bisa lebih lama di laptop yang berat.';
+  $('pSpec').hidden = false;
+  $('pSpec').textContent = 'Hasil: ' + p.w + ' × ' + p.h + ' piksel, ' + nf0.format(p.fps) + ' fps, video ' +
+    fmtBps(p.videoBps) + ', ' + (p.audioBps ? 'audio ' + fmtBps(p.audioBps) : 'tanpa audio') + '.';
+}
+
+/* ---------- proses kompresi ---------- */
+async function startRun(){
+  if (S.running || !S.meta || !S.canRecord) return;
+  const fmt = currentFormat();
+  const plan = S.plans[S.mode];
+  if (!fmt || !plan) return;
+
+  const key = S.mode + ':' + fmt.id;
+  const corr = S.corr[key] || 1;
+  const meta = S.meta;
+  const dur = meta.duration;
+
+  S.running = true; S.cancelled = false;
+  hideBanner(); resetResult();
+  setView('run');
+  $('pbar').style.width = '0'; $('pPct').textContent = '0%';
+  $('rElapsed').textContent = '0:00'; $('rRemain').textContent = human(plan.estSeconds);
+  $('rSize').textContent = '0 B'; $('rProj').textContent = '-';
+  $('runNote').hidden = true;
+
+  // AudioContext dibuat langsung dari klik pengguna agar tidak diblokir autoplay
+  let actx = null;
+  const wantAudio = plan.audioBps > 0;
+  if (wantAudio){
+    try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { actx = null; }
+  }
+  Wake.enable();
+
+  const guard = e => { e.preventDefault(); e.returnValue = ''; };
+  window.addEventListener('beforeunload', guard);
+
+  const v = document.createElement('video');
+  v.playsInline = true; v.preload = 'auto'; v.src = S.url;
+  mountProbe(v);
+
+  let stream = null, rec = null, tick = 0, rafId = 0, vfcId = 0, stopDraw = false;
+  let paused = false, pausedAt = 0, pausedMs = 0, finishedOk = false;
+  const chunks = []; let got = 0;
+  const t0 = performance.now();
+
+  const cleanup = () => {
+    stopDraw = true;
+    clearInterval(tick);
+    if (rafId) cancelAnimationFrame(rafId);
+    document.removeEventListener('visibilitychange', onVis);
+    window.removeEventListener('beforeunload', guard);
+    dropProbe(v);
+    if (stream) stream.getTracks().forEach(t => { try { t.stop(); } catch (e) {} });
+    if (actx){ try { actx.close(); } catch (e) {} }
+    Wake.release();
+    document.title = 'Kompres Video Lokal';
+    S.abort = null;
+  };
+
+  const onVis = () => {
+    if (finishedOk || S.cancelled || !rec) return;
+    if (document.hidden){
+      if (!paused){
+        paused = true; pausedAt = performance.now();
+        v.pause();
+        if (rec.state === 'recording') rec.pause();
+        $('runNote').textContent = 'Proses dijeda karena tab tidak terlihat. Kembali ke tab ini untuk melanjutkan.';
+        $('runNote').hidden = false;
+      }
+    } else if (paused){
+      paused = false; pausedMs += performance.now() - pausedAt;
+      if (rec.state === 'paused') rec.resume();
+      v.play().catch(() => {});
+      $('runNote').hidden = true;
+    }
+  };
+
+  try {
+    await once(v, 'loadeddata');
+    if (S.cancelled) throw new Error('__cancel__');
+    v.currentTime = 0;
+
+    const cvs = $('live');
+    cvs.width = plan.w; cvs.height = plan.h;
+    const g = cvs.getContext('2d', {alpha: false});
+    g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+    g.drawImage(v, 0, 0, plan.w, plan.h);
+
+    const canManual = 'requestVideoFrameCallback' in v && typeof CanvasCaptureMediaStreamTrack !== 'undefined' &&
+      'requestFrame' in CanvasCaptureMediaStreamTrack.prototype;
+    stream = cvs.captureStream(canManual ? 0 : plan.fps);
+    const vTrack = stream.getVideoTracks()[0];
+
+    let adest = null;
+    if (actx){
+      const src = actx.createMediaElementSource(v);   // tidak disambungkan ke speaker, jadi tidak bersuara
+      adest = actx.createMediaStreamDestination();
+      src.connect(adest);
+      adest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
+      await actx.resume();
+    }
+
+    const opts = {videoBitsPerSecond: Math.round(plan.videoBps * corr)};
+    if (fmt.mime) opts.mimeType = fmt.mime;
+    if (adest) opts.audioBitsPerSecond = plan.audioBps;
+    rec = new MediaRecorder(stream, opts);
+    rec.ondataavailable = e => { if (e.data && e.data.size){ chunks.push(e.data); got += e.data.size; } };
+    const stopped = new Promise(res => { rec.onstop = res; });
+
+    let failFn;
+    const failed = new Promise((_, rej) => { failFn = rej; });
+    failed.catch(() => {});
+    rec.onerror = () => failFn(new Error('Perekam video mengalami masalah.'));
+    v.onerror = () => failFn(new Error('Video berhenti bisa diputar di tengah proses.'));
+    S.abort = () => failFn(new Error('__cancel__'));
+    if (S.cancelled) failFn(new Error('__cancel__'));   // tombol batal ditekan saat persiapan
+
+    let endedRes;
+    const ended = new Promise(res => { endedRes = res; });
+    v.onended = () => endedRes();
+
+    // menggambar frame ke kanvas
+    if (canManual){
+      const thr = (plan.k - 0.5) / meta.fps;
+      let lastT = -1;
+      const onFrame = (now, md) => {
+        if (stopDraw) return;
+        const t = md.mediaTime;
+        if (plan.k === 1 || lastT < 0 || t < lastT || t - lastT >= thr){
+          lastT = t;
+          g.drawImage(v, 0, 0, plan.w, plan.h);
+          vTrack.requestFrame();
+        }
+        vfcId = v.requestVideoFrameCallback(onFrame);
+      };
+      vfcId = v.requestVideoFrameCallback(onFrame);
+    } else {
+      const loop = () => {
+        if (stopDraw) return;
+        g.drawImage(v, 0, 0, plan.w, plan.h);
+        rafId = requestAnimationFrame(loop);
+      };
+      rafId = requestAnimationFrame(loop);
+    }
+
+    document.addEventListener('visibilitychange', onVis);
+
+    rec.start(1000);
+    if (canManual) vTrack.requestFrame();
+
+    tick = setInterval(() => {
+      const cur = Math.min(v.currentTime, dur);
+      const pct = Math.min(100, cur / dur * 100);
+      $('pbar').style.width = pct + '%';
+      $('pbarWrap').setAttribute('aria-valuenow', String(Math.round(pct)));
+      $('pPct').textContent = nf0.format(pct) + '%';
+      document.title = nf0.format(pct) + '% - Kompres Video Lokal';
+      $('rElapsed').textContent = clock((performance.now() - t0 - pausedMs - (paused ? performance.now() - pausedAt : 0)) / 1000);
+      const left = dur - cur;
+      $('rRemain').textContent = left < 1 ? 'kurang dari 1 detik' : human(left);
+      $('rSize').textContent = fmtBytes(got);
+      $('rProj').textContent = pct > 3 ? '≈ ' + fmtBytes(got / (pct / 100)) : '-';
+      if (!paused && cur >= dur - 0.05) endedRes();   // cadangan jika event ended tidak muncul
+    }, 500);
+
+    await v.play();
+    await Promise.race([ended, failed]);
+
+    finishedOk = true;
+    await sleep(400);
+    stopDraw = true;
+    if (rec.state !== 'inactive') rec.stop();
+    await stopped;
+    cleanup();
+
+    const outType = ((chunks[0] && chunks[0].type) || rec.mimeType || fmt.mime || 'video/webm').split(';')[0];
+    const blob = new Blob(chunks, {type: outType});
+    if (!blob.size) throw new Error('Hasil kompresi kosong. Coba lagi atau pilih format keluaran lain.');
+    showDone(blob, {...fmt, ext: outType.includes('mp4') ? 'mp4' : 'webm'}, plan, key, corr);
+  } catch (err) {
+    try { if (rec && rec.state !== 'inactive') rec.stop(); } catch (e) {}
+    cleanup();
+    S.running = false;
+    if (S.cancelled || (err && err.message === '__cancel__')){
+      setView('ready');
+    } else {
+      setView('ready');
+      if (err && typeof err === 'object' && 'mediaError' in err){
+        const x = explainLoadFailure(err, S.file);
+        showBanner(x.title, x.lines);
+      } else if (err instanceof DOMException){
+        showBanner('Proses gagal karena browser menolak salah satu pengaturan.', [
+          'Coba ganti format keluaran di bagian rencana, lalu mulai lagi.',
+          'Info teknis: ' + err.name + ', ' + err.message
+        ]);
+      } else {
+        showBanner(err && err.message ? err.message : 'Proses gagal. Coba lagi.');
+      }
+    }
+    return;
+  }
+  S.running = false;
+}
+
+/* ---------- hasil ---------- */
+function resetResult(){
+  if (S.resultUrl){ URL.revokeObjectURL(S.resultUrl); S.resultUrl = null; }
+  const rv = $('resultVideo');
+  rv.removeAttribute('src'); try { rv.load(); } catch (e) {}
+  $('dFix').hidden = true;
+}
+function showDone(blob, fmt, plan, key, corr){
+  const m = S.meta;
+  const ratio = blob.size / m.size;
+  S.resultUrl = URL.createObjectURL(blob);
+  $('dOrig').textContent = fmtBytes(m.size);
+  $('dRes').textContent = fmtBytes(blob.size);
+  $('dFill').style.width = Math.min(100, ratio * 100) + '%';
+  $('dSummary').textContent = ratio < 1
+    ? 'Ukuran turun ' + nf1.format((1 - ratio) * 100) + '%, sekarang ' + nf1.format(ratio * 100) +
+      '% dari ukuran asli. Resolusi ' + plan.w + ' × ' + plan.h + ', ' + nf0.format(plan.fps) + ' fps.'
+    : 'Hasilnya ' + nf1.format(ratio * 100) + '% dari ukuran asli, jadi tidak lebih kecil. Video asli kemungkinan sudah sangat terkompresi. Coba mode ekstrem atau simpan saja video aslinya.';
+
+  const base = (S.file.name.replace(/\.[^.]+$/, '').replace(/[\\/:*?"<>|]+/g, '_').slice(0, 80)) || 'video';
+  const a = $('dl');
+  a.href = S.resultUrl;
+  a.download = base + '-' + MODE_TAG[S.mode] + '.' + fmt.ext;
+  $('resultVideo').src = S.resultUrl;
+
+  // koreksi bitrate agar mode 10% lebih dekat ke target
+  S.lastRun = null;
+  if (S.mode === 'tenth'){
+    const target = 0.10 * m.size;
+    const over = blob.size > target * 1.04, under = blob.size < target * 0.8;
+    if (over || under){
+      const newCorr = Math.min(2, Math.max(0.3, corr * target / blob.size));
+      S.lastRun = {key, newCorr};
+      $('dFixText').textContent = over
+        ? 'Hasil ' + nf1.format(ratio * 100) + '% dari ukuran asli, sedikit di atas target 10%. Proses ulang dengan koreksi bitrate bisa mendekatkannya ke target.'
+        : 'Hasil ' + nf1.format(ratio * 100) + '% dari ukuran asli, di bawah target 10%. Proses ulang dengan koreksi bitrate bisa menaikkan kualitas.';
+      $('dFix').hidden = false;
+    }
+  }
+  setView('done');
+}
+
+/* ---------- event ---------- */
+function init(){
+  S.formats = detectFormats();
+  const sel = $('format');
+  S.formats.forEach(f => {
+    const o = document.createElement('option');
+    o.value = f.id; o.textContent = f.label;
+    sel.appendChild(o);
+  });
+  const canvasOk = typeof HTMLCanvasElement !== 'undefined' && 'captureStream' in HTMLCanvasElement.prototype;
+  S.canRecord = S.formats.length > 0 && canvasOk;
+  S.supportNote = 'Info teknis: ' + browserName() +
+    (typeof MediaRecorder === 'undefined' ? ', MediaRecorder tidak tersedia' : '') +
+    (canvasOk ? '' : ', canvas.captureStream tidak tersedia') + '.';
+  if (!S.canRecord) showSupportWarning();
+
+  $('file').addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) loadFile(f);
+    e.target.value = '';
+  });
+  const drop = $('drop');
+  ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
+  ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
+  drop.addEventListener('drop', e => {
+    const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+    if (f && !$('file').disabled) loadFile(f);
+  });
+  window.addEventListener('dragover', e => e.preventDefault());
+  window.addEventListener('drop', e => e.preventDefault());
+
+  $('modes').addEventListener('change', e => {
+    if (e.target && e.target.name === 'mode'){ S.mode = e.target.value; renderPlans(); }
+  });
+  sel.addEventListener('change', renderPlans);
+  $('start').addEventListener('click', startRun);
+  $('cancel').addEventListener('click', () => {
+    if (!S.running) return;
+    S.cancelled = true;
+    if (S.abort) S.abort();
+  });
+  $('retry').addEventListener('click', () => {
+    if (S.lastRun) S.corr[S.lastRun.key] = S.lastRun.newCorr;
+    startRun();
+  });
+  $('other').addEventListener('click', () => { resetResult(); setView('ready'); });
+  $('again').addEventListener('click', () => {
+    resetResult();
+    if (S.url){ URL.revokeObjectURL(S.url); S.url = null; }
+    S.file = null; S.meta = null; S.corr = {};
+    $('facts').hidden = true;
+    resetDrop();
+    setReady(false); renderPlans(); setView('idle');
+  });
+
+  setWake('off');
+  setView('idle');
+  renderPlans();
+}
+init();
+})();
+</script>
+</body>
+</html>
